@@ -1,0 +1,224 @@
+<div class="app-container">
+  <!-- Header Section -->
+  <header class="hero-section">
+    <div class="container">
+      <div class="row justify-content-center text-center">
+        <div class="col-lg-8">
+          <div class="hero-content">
+            <div class="hero-icon">
+              <i class="bi bi-bank2"></i>
+            </div>
+            <h1 class="hero-title">Sistema de Consulta de Créditos</h1>
+            <p class="hero-subtitle">Plataforma avançada para consulta de créditos constituídos com tecnologia de ponta</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-xl-10">
+
+          <!-- Search Form -->
+          <div class="search-card">
+            <div class="card-header-custom">
+              <h3 class="card-title">
+                <i class="bi bi-search me-2"></i>
+                Consulta Avançada
+              </h3>
+              <p class="card-subtitle">Busque créditos por NFS-e ou número do crédito</p>
+            </div>
+            <div class="card-body-custom">
+              <form [formGroup]="searchForm" (ngSubmit)="onSearch()">
+                <!-- Search Type Selection -->
+                <div class="search-type-section">
+                  <label class="section-label">Tipo de Consulta</label>
+                  <div class="toggle-buttons">
+                    <button type="button" class="toggle-btn" 
+                            [class.active]="searchType === 'nfse'" 
+                            (click)="onSearchTypeChange('nfse')">
+                      <i class="bi bi-file-earmark-text me-2"></i>
+                      Por NFS-e
+                    </button>
+                    <button type="button" class="toggle-btn" 
+                            [class.active]="searchType === 'credit'" 
+                            (click)="onSearchTypeChange('credit')">
+                      <i class="bi bi-credit-card me-2"></i>
+                      Por Crédito
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Search Input -->
+                <div class="search-input-section">
+                  <label class="section-label">
+                    {{ searchType === 'nfse' ? 'Número da NFS-e' : 'Número do Crédito' }}
+                  </label>
+                  <div class="input-group-modern">
+                    <div class="input-icon">
+                      <i class="bi" [class]="searchType === 'nfse' ? 'bi-file-earmark-text' : 'bi-credit-card'"></i>
+                    </div>
+                    <input type="text" class="form-control-modern" formControlName="searchValue"
+                           [placeholder]="searchType === 'nfse' ? 'Digite o número da NFS-e' : 'Digite o número do crédito'"
+                           maxlength="50">
+                    <button type="submit" class="btn-search" [disabled]="loading || searchForm.invalid">
+                      <span *ngIf="loading" class="spinner-modern"></span>
+                      <i *ngIf="!loading" class="bi bi-search"></i>
+                      {{ loading ? 'Buscando...' : 'Buscar' }}
+                    </button>
+                  </div>
+                  <div class="input-help">
+                    <i class="bi bi-info-circle me-1"></i>
+                    {{ searchType === 'nfse' ? 'Busca todos os créditos associados à NFS-e' : 'Busca um crédito específico' }}
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Error Alert -->
+          <div *ngIf="error" class="alert-modern alert-error">
+            <div class="alert-icon">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div class="alert-content">
+              <h4>Erro na Consulta</h4>
+              <p>{{ error }}</p>
+            </div>
+            <button type="button" class="alert-close" (click)="error = ''">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+
+          <!-- Results for NFS-e Search (Multiple Credits) -->
+          <div *ngIf="credits.length > 0" class="results-card">
+            <div class="results-header">
+              <div class="results-icon">
+                <i class="bi bi-check-circle-fill"></i>
+              </div>
+              <div class="results-info">
+                <h3>Resultados Encontrados</h3>
+                <p>{{ credits.length }} crédito(s) localizado(s)</p>
+              </div>
+            </div>
+            <div class="results-body">
+              <div class="table-modern-wrapper">
+                <table class="table-modern">
+                  <thead>
+                    <tr>
+                      <th>Nº Crédito</th>
+                      <th>NFS-e</th>
+                      <th>Data</th>
+                      <th>Valor ISSQN</th>
+                      <th>Tipo</th>
+                      <th>Simples Nacional</th>
+                      <th>Alíquota</th>
+                      <th>Valor Faturado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let credit of credits; let i = index" [style.animation-delay]="i * 0.1 + 's'">
+                      <td><strong class="credit-number">{{ credit.numeroCredito }}</strong></td>
+                      <td>{{ credit.numeroNfse }}</td>
+                      <td>{{ formatDate(credit.dataConstituicao) }}</td>
+                      <td><span class="currency-value">{{ formatCurrency(credit.valorIssqn) }}</span></td>
+                      <td><span class="badge-type">{{ credit.tipoCredito }}</span></td>
+                      <td>
+                        <span class="badge-status" [class.active]="credit.simplesNacional === 'Sim'">
+                          {{ credit.simplesNacional }}
+                        </span>
+                      </td>
+                      <td><span class="percentage">{{ credit.aliquota }}%</span></td>
+                      <td><span class="currency-value">{{ formatCurrency(credit.valorFaturado) }}</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Results for Credit Search (Single Credit) -->
+          <div *ngIf="singleCredit" class="credit-detail-card">
+            <div class="detail-header">
+              <div class="detail-icon">
+                <i class="bi bi-check-circle-fill"></i>
+              </div>
+              <div class="detail-info">
+                <h3>Crédito Encontrado</h3>
+                <p>Detalhes completos do crédito {{ singleCredit.numeroCredito }}</p>
+              </div>
+            </div>
+            <div class="detail-body">
+              <div class="row g-4">
+                <div class="col-md-6">
+                  <div class="detail-item">
+                    <label>Número do Crédito</label>
+                    <div class="detail-value primary">{{ singleCredit.numeroCredito }}</div>
+                  </div>
+                  <div class="detail-item">
+                    <label>Número da NFS-e</label>
+                    <div class="detail-value">{{ singleCredit.numeroNfse }}</div>
+                  </div>
+                  <div class="detail-item">
+                    <label>Data de Constituição</label>
+                    <div class="detail-value">{{ formatDate(singleCredit.dataConstituicao) }}</div>
+                  </div>
+                  <div class="detail-item">
+                    <label>Tipo de Crédito</label>
+                    <div class="detail-value">
+                      <span class="badge-type">{{ singleCredit.tipoCredito }}</span>
+                    </div>
+                  </div>
+                  <div class="detail-item">
+                    <label>Simples Nacional</label>
+                    <div class="detail-value">
+                      <span class="badge-status" [class.active]="singleCredit.simplesNacional === 'Sim'">
+                        {{ singleCredit.simplesNacional }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="detail-item highlight">
+                    <label>Valor ISSQN</label>
+                    <div class="detail-value currency">{{ formatCurrency(singleCredit.valorIssqn) }}</div>
+                  </div>
+                  <div class="detail-item">
+                    <label>Alíquota</label>
+                    <div class="detail-value">{{ singleCredit.aliquota }}%</div>
+                  </div>
+                  <div class="detail-item">
+                    <label>Valor Faturado</label>
+                    <div class="detail-value">{{ formatCurrency(singleCredit.valorFaturado) }}</div>
+                  </div>
+                  <div class="detail-item">
+                    <label>Valor Dedução</label>
+                    <div class="detail-value">{{ formatCurrency(singleCredit.valorDeducao) }}</div>
+                  </div>
+                  <div class="detail-item">
+                    <label>Base de Cálculo</label>
+                    <div class="detail-value">{{ formatCurrency(singleCredit.baseCalculo) }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- No Results -->
+          <div *ngIf="!loading && !error && credits.length === 0 && !singleCredit && searchForm.get('searchValue')?.value" 
+               class="no-results">
+            <div class="no-results-icon">
+              <i class="bi bi-search"></i>
+            </div>
+            <h4>Nenhum resultado encontrado</h4>
+            <p>Não foram encontrados créditos para os critérios informados. Tente buscar com outro número.</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
